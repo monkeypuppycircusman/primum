@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRIMUM — Celestial Choir</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=DM+Mono:wght@300;400&family=Cormorant+Garamond:ital,wght@0,300;1,300;1,400&display=swap');
+
+:root {
+  --void:    #03020a;
+  --deep:    #05040c;
+  --murk:    #080614;
+  --fog:     #0e0c1e;
+  --mist:    #141028;
+  /* Celestial palette */
+  --light0:  #ffffff;
+  --light1:  #e8e0ff;
+  --light2:  #c0b0f8;
+  --light3:  #9080e0;
+  --light4:  #6050c0;
+  --gold0:   #fff8e0;
+  --gold1:   #f0d880;
+  --gold2:   #c8a840;
+  --warm0:   #ffe8d0;
+  --warm1:   #f0c090;
+  --warm2:   #d08040;
+  /* Voice colors */
+  --v1:      #e8f0ff;  /* soprano */
+  --v2:      #d0e8ff;  /* alto */
+  --v3:      #c8d8f8;  /* tenor */
+  --v4:      #b0c8f0;  /* bass */
+  --v5:      #f0e0ff;  /* drone */
+  --aura:    rgba(192,176,248,.12);
+  --text:    #8080a8;
+  --text2:   #504868;
+  --text3:   #2a2440;
+  --mono:   'DM Mono', monospace;
+  --serif:  'Cormorant Garamond', serif;
+  --goth:   'UnifrakturMaguntia', cursive;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%;
+  background: var(--void);
+  overflow: hidden;
+  font-family: var(--mono);
+  cursor: none;
+}
+
+#cursor {
+  position: fixed; width: 20px; height: 20px;
+  pointer-events: none; z-index: 9999;
+  transform: translate(-50%,-50%);
+}
+
+#bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+
+#app {
+  position: relative; width: 100vw; height: 100vh;
+  display: flex; flex-direction: column; z-index: 1;
+}
+
+/* ── HEADER ── */
+#hdr {
+  flex-shrink: 0; padding: 16px 28px 12px;
+  display: flex; align-items: baseline; gap: 18px;
+  border-bottom: 1px solid var(--text3);
+  background: linear-gradient(180deg, rgba(5,4,12,.97) 0%, transparent 100%);
+  position: relative; z-index: 2;
+}
+#logo {
+  font-family: var(--goth); font-size: 34px;
+  color: var(--light1);
+  text-shadow: 0 0 24px rgba(192,176,248,.4), 0 0 60px rgba(144,128,224,.18);
+  letter-spacing: 5px; line-height: 1;
+}
+#logo-sub {
+  font-family: var(--serif); font-style: italic; font-size: 10px;
+  letter-spacing: 2px; color: var(--text3);
+}
+#hdr-stats { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.hstat { font-family: var(--mono); font-size: 9px; letter-spacing: 1px; color: var(--text3); text-transform: uppercase; }
+.hstat span { color: var(--text2); transition: color .12s; }
+.hstat span.lit   { color: var(--light0); text-shadow: 0 0 8px var(--light2); }
+.hstat span.lit-g { color: var(--gold0);  text-shadow: 0 0 8px var(--gold1); }
+.hstat span.lit-w { color: var(--warm0);  text-shadow: 0 0 8px var(--warm1); }
+#power-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text3); transition: all .4s; }
+#power-dot.on { background: var(--light1); box-shadow: 0 0 8px var(--light2), 0 0 24px rgba(192,176,248,.45); }
+
+/* ── MAIN ── */
+#main { flex: 1; display: flex; overflow: hidden; position: relative; }
+
+/* ── CENTER ── */
+#center {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-start;
+  padding: 8px 16px 0; gap: 9px;
+  position: relative; z-index: 1; overflow: hidden;
+}
+
+/* ── CHOIR FACES ── */
+#choir-section {
+  width: 100%; max-width: 760px; flex-shrink: 0;
+  height: 190px; position: relative;
+}
+#choir-svg { width: 100%; height: 100%; overflow: visible; }
+
+/* Voice face animations */
+.voice-face { cursor: pointer; }
+.voice-face .face-mouth { transition: d .2s; }
+.voice-face.singing .face-mouth {
+  animation: mouthsing 0.8s ease-in-out infinite;
+}
+@keyframes mouthsing {
+  0%,100% { transform: scaleY(1); }
+  50%      { transform: scaleY(1.6) translateY(-1px); }
+}
+.voice-face.singing .face-aura {
+  animation: auraswell 2s ease-in-out infinite;
+}
+@keyframes auraswell {
+  0%,100% { opacity: .3; transform: scale(1); }
+  50%      { opacity: .65; transform: scale(1.12); }
+}
+.voice-face.singing .face-eyes {
+  animation: eyesclose .8s ease-in-out infinite;
+}
+@keyframes eyesclose {
+  0%,40%,100% { transform: scaleY(1); }
+  50%,90%     { transform: scaleY(.15); }
+}
+.voice-face.humming .face-aura {
+  animation: auraswell 3s ease-in-out infinite;
+  opacity: .2;
+}
+.voice-face .sound-ring {
+  opacity: 0; pointer-events: none;
+  transform-origin: center;
+}
+.voice-face.singing .sound-ring {
+  animation: soundring 1.4s ease-out infinite;
+}
+@keyframes soundring {
+  0%   { opacity: .55; transform: scale(.8); }
+  100% { opacity: 0;   transform: scale(2.4); }
+}
+.voice-face .face-glow { transition: opacity .3s; opacity: 0; }
+.voice-face.singing .face-glow { opacity: 1; }
+
+/* Singing dots on top */
+.voice-face.singing .sing-dot {
+  animation: singdot .5s ease-in-out infinite;
+}
+@keyframes singdot {
+  0%,100% { opacity: 0; transform: translateY(0); }
+  50%      { opacity: .8; transform: translateY(-6px); }
+}
+
+/* ── VOWEL WHEEL ── */
+#vowel-section {
+  width: 100%; max-width: 760px; flex-shrink: 0;
+  display: flex; align-items: center; gap: 8px;
+}
+#vowel-label { font-family:var(--mono);font-size:7px;letter-spacing:2px;color:var(--text3);text-transform:uppercase;flex-shrink:0; }
+#vowel-strip {
+  flex: 1; display: flex; gap: 5px;
+}
+.vowel-btn {
+  flex: 1; padding: 7px 4px;
+  font-family: var(--serif); font-style: italic; font-size: 18px;
+  color: rgba(192,176,248,.3); border: 1px solid var(--text3); border-radius: 2px;
+  background: transparent; cursor: pointer; transition: all .2s; text-align: center;
+}
+.vowel-btn:hover { color: var(--light1); border-color: rgba(192,176,248,.4); }
+.vowel-btn.active {
+  color: var(--light0); border-color: var(--light2);
+  background: rgba(192,176,248,.06);
+  text-shadow: 0 0 12px rgba(192,176,248,.5);
+  box-shadow: 0 0 10px rgba(192,176,248,.08);
+}
+
+/* ── BREATHE BAR ── */
+#breathe-section {
+  width: 100%; max-width: 760px; flex-shrink: 0;
+  display: flex; align-items: center; gap: 10px;
+}
+#breathe-label { font-family:var(--mono);font-size:7px;letter-spacing:2px;color:var(--text3);text-transform:uppercase;flex-shrink:0; }
+#breathe-outer {
+  flex: 1; height: 12px;
+  border: 1px solid var(--text3); border-radius: 6px;
+  background: var(--deep); overflow: hidden; cursor: ew-resize;
+}
+#breathe-fill {
+  height: 100%; width: 65%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(192,176,248,.22), rgba(224,216,255,.6));
+  transition: width .04s; position: relative;
+}
+#breathe-fill::after {
+  content:'';position:absolute;right:0;top:0;bottom:0;width:6px;
+  background:rgba(240,232,255,.5);filter:blur(2px);border-radius:0 6px 6px 0;
+}
+#breathe-val { font-family:var(--mono);font-size:9px;color:var(--light3);flex-shrink:0;width:28px;text-align:right; }
+
+/* ── VOICE PADS ── */
+#voice-grid {
+  width: 100%; max-width: 760px; flex-shrink: 0;
+  display: grid; grid-template-columns: repeat(4,1fr); gap: 6px;
+}
+.vpad {
+  border: 1px solid var(--text3); border-radius: 2px;
+  background: rgba(5,4,12,.7); cursor: pointer;
+  padding: 8px 6px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  transition: all .15s; user-select: none; overflow: hidden; position: relative;
+}
+.vpad::after { content:'';position:absolute;inset:0;opacity:0;transition:opacity .1s;pointer-events:none; }
+.vpad.t-light::after { background: rgba(192,176,248,.06); }
+.vpad.t-gold::after  { background: rgba(240,216,128,.06); }
+.vpad.t-warm::after  { background: rgba(240,192,144,.07); }
+.vpad.hit::after { opacity: 1; }
+.vpad.hold-on { border-color: rgba(192,176,248,.4); background: rgba(192,176,248,.03); }
+.vpad.hold-on.t-gold  { border-color: rgba(240,216,128,.4); background: rgba(240,216,128,.03); }
+.vpad.hold-on.t-warm  { border-color: rgba(240,192,144,.4); background: rgba(240,192,144,.03); }
+.vpad.hit.t-light { border-color: rgba(192,176,248,.6); }
+.vpad.hit.t-gold  { border-color: rgba(240,216,128,.6); }
+.vpad.hit.t-warm  { border-color: rgba(240,192,144,.6); }
+.vpad-icon { font-size: 15px; filter: grayscale(.6) brightness(.6); transition: filter .12s; pointer-events: none; }
+.vpad.hit .vpad-icon, .vpad.hold-on .vpad-icon { filter: grayscale(0) brightness(1.1); }
+.vpad-name { font-family:var(--serif);font-style:italic;font-size:11px;color:var(--text2);pointer-events:none;text-align:center;line-height:1.2; }
+.vpad.t-light.hit .vpad-name, .vpad.t-light.hold-on .vpad-name { color: var(--light1); }
+.vpad.t-gold.hit .vpad-name,  .vpad.t-gold.hold-on .vpad-name  { color: var(--gold0); }
+.vpad.t-warm.hit .vpad-name,  .vpad.t-warm.hold-on .vpad-name  { color: var(--warm0); }
+.vpad-key { font-family:var(--mono);font-size:7px;color:var(--text3);pointer-events:none;letter-spacing:1px; }
+.hold-pip { position:absolute;top:5px;right:6px;width:4px;height:4px;border-radius:50%;background:var(--text3);transition:background .2s; }
+.vpad.hold-on .hold-pip { background: var(--light2); box-shadow: 0 0 4px var(--light2); }
+.vpad.hold-on.t-gold .hold-pip { background: var(--gold1); box-shadow: 0 0 4px var(--gold1); }
+.vpad.hold-on.t-warm .hold-pip { background: var(--warm1); box-shadow: 0 0 4px var(--warm1); }
+
+/* ── KEYBOARD ── */
+#kb-section { width:100%;max-width:760px;flex-shrink:0;position:relative; }
+#keyboard {
+  display:flex;height:78px;
+  border:1px solid var(--text3);border-radius:0 0 3px 3px;
+  overflow:hidden;position:relative;
+  background:linear-gradient(180deg,#080610 0%,#050408 100%);
+}
+.key{position:relative;cursor:pointer;flex-shrink:0;transition:background .04s;}
+.key.white{background:linear-gradient(180deg,#0e0c18 0%,#060410 100%);border-right:1px solid var(--text3);flex:1;z-index:1;}
+.key.white:hover{background:rgba(192,176,248,.05);}
+.key.white.active{background:linear-gradient(180deg,rgba(192,176,248,.42) 0%,rgba(96,80,192,.28) 100%) !important;box-shadow:inset 0 -2px 12px rgba(192,176,248,.22);}
+.key.black{background:linear-gradient(180deg,#040208 0%,#08060e 100%);position:absolute;width:60%;height:62%;top:0;z-index:2;border-radius:0 0 3px 3px;border:1px solid var(--text3);border-top:none;}
+.key.black:hover{background:rgba(192,176,248,.08);}
+.key.black.active{background:rgba(192,176,248,.22) !important;}
+.key-lbl{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:7px;color:var(--text3);pointer-events:none;user-select:none;}
+.key.active .key-lbl{color:rgba(192,176,248,.45);}
+
+#oct-outer{position:absolute;left:-46px;top:0;display:flex;flex-direction:column;align-items:center;gap:3px;}
+#oct-wheel{width:32px;height:78px;background:var(--void);border:1px solid var(--text3);border-radius:4px;overflow:hidden;cursor:ns-resize;position:relative;user-select:none;}
+#oct-wheel-inner{position:absolute;top:0;left:0;right:0;transition:transform .14s cubic-bezier(.22,.68,0,1.2);}
+.ow-slot{height:18px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:8px;color:var(--text3);border-bottom:1px solid var(--text3);flex-shrink:0;}
+.ow-slot.cur{color:var(--light2);background:rgba(192,176,248,.05);}
+#oct-wheel::before,#oct-wheel::after{content:'';position:absolute;left:0;right:0;height:12px;z-index:2;pointer-events:none;}
+#oct-wheel::before{top:0;background:linear-gradient(to bottom,var(--void),transparent);}
+#oct-wheel::after{bottom:0;background:linear-gradient(to top,var(--void),transparent);}
+#oct-lbl{font-family:var(--mono);font-size:7px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;}
+
+/* ── WAVEFORM ── */
+#wave-bar{flex-shrink:0;height:50px;background:var(--deep);border-top:1px solid var(--text3);position:relative;z-index:2;overflow:hidden;}
+#wave-canvas{width:100%;height:100%;display:block;}
+
+/* ── RIGHT PANEL ── */
+#panel{width:210px;flex-shrink:0;border-left:1px solid var(--text3);background:linear-gradient(180deg,rgba(5,4,12,.95) 0%,rgba(3,2,10,.98) 100%);display:flex;flex-direction:column;padding:16px 14px;gap:14px;overflow-y:auto;position:relative;z-index:5;}
+.psec{display:flex;flex-direction:column;gap:7px;}
+.ptitle{font-family:var(--mono);font-size:7px;letter-spacing:3px;text-transform:uppercase;color:rgba(192,176,248,.22);padding-bottom:5px;border-bottom:1px solid rgba(192,176,248,.05);}
+.pBtn{font-family:var(--serif);font-style:italic;font-size:12px;padding:5px 10px;border:1px solid rgba(192,176,248,.12);border-radius:2px;color:rgba(192,176,248,.3);background:transparent;cursor:pointer;transition:all .15s;text-align:left;}
+.pBtn:hover{color:var(--light0);border-color:rgba(192,176,248,.4);}
+.pBtn.active{color:var(--light0);border-color:var(--light2);background:rgba(192,176,248,.05);text-shadow:0 0 8px rgba(192,176,248,.35);}
+.kg{display:flex;flex-direction:column;align-items:center;gap:3px;}
+canvas.knob{cursor:ns-resize;display:block;}
+.kl{font-family:var(--mono);font-size:7px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(192,176,248,.2);}
+.kv{font-family:var(--mono);font-size:9px;color:rgba(192,176,248,.45);min-width:32px;text-align:center;}
+.knob-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+
+#lore-display{margin-top:auto;padding-top:10px;border-top:1px solid rgba(192,176,248,.05);display:flex;flex-direction:column;align-items:center;gap:4px;}
+#lore-note{font-family:var(--goth);font-size:26px;letter-spacing:3px;color:var(--light2);text-shadow:0 0 14px rgba(192,176,248,.35);line-height:1;}
+#lore-freq{font-family:var(--mono);font-size:9px;color:var(--text2);letter-spacing:1px;}
+#lore-text{font-family:var(--serif);font-style:italic;font-size:11px;color:rgba(192,176,248,.28);text-align:center;line-height:1.55;max-width:170px;}
+
+#controls{flex-shrink:0;background:linear-gradient(0deg,rgba(3,2,10,.98) 0%,transparent 100%);border-top:1px solid var(--text3);padding:9px 22px 13px;display:flex;align-items:center;gap:16px;position:relative;z-index:2;flex-wrap:wrap;}
+.cdiv{width:1px;height:30px;background:var(--text3);flex-shrink:0;}
+::-webkit-scrollbar{display:none;}
+</style>
+</head>
+<body>
+
+<!-- Cursor: soft radiant point -->
+<div id="cursor">
+  <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="10" cy="10" r="7" fill="rgba(192,176,248,.08)" stroke="rgba(192,176,248,.6)" stroke-width=".8"/>
+    <circle cx="10" cy="10" r="2" fill="rgba(192,176,248,.85)"/>
+    <line x1="10" y1="1"  x2="10" y2="5"  stroke="rgba(192,176,248,.4)" stroke-width=".8"/>
+    <line x1="10" y1="15" x2="10" y2="19" stroke="rgba(192,176,248,.4)" stroke-width=".8"/>
+    <line x1="1"  y1="10" x2="5"  y2="10" stroke="rgba(192,176,248,.4)" stroke-width=".8"/>
+    <line x1="15" y1="10" x2="19" y2="10" stroke="rgba(192,176,248,.4)" stroke-width=".8"/>
+  </svg>
+</div>
+
+<canvas id="bg"></canvas>
+
+<div id="app">
+  <div id="hdr">
+    <div>
+      <div id="logo">Primum</div>
+      <div id="logo-sub">Celestial Choir · Voices Before Language · The First Sound</div>
+    </div>
+    <div id="hdr-stats">
+      <div class="hstat">Voice <span id="hs-voice">—</span></div>
+      <div class="hstat">Vowel <span id="hs-vowel">—</span></div>
+      <div class="hstat">Choir <span id="hs-choir">silent</span></div>
+      <div id="power-dot"></div>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="center">
+
+      <!-- CHOIR FACES -->
+      <div id="choir-section">
+        <svg id="choir-svg" viewBox="0 0 760 190" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="face-glow">
+              <feGaussianBlur stdDeviation="6" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="soft-glow">
+              <feGaussianBlur stdDeviation="3" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <radialGradient id="face-grad-1" cx="40%" cy="35%" r="65%">
+              <stop offset="0%"   stop-color="#3a3060"/>
+              <stop offset="100%" stop-color="#1a1430"/>
+            </radialGradient>
+            <radialGradient id="face-grad-2" cx="40%" cy="35%" r="65%">
+              <stop offset="0%"   stop-color="#302858"/>
+              <stop offset="100%" stop-color="#181228"/>
+            </radialGradient>
+            <radialGradient id="face-grad-3" cx="40%" cy="35%" r="65%">
+              <stop offset="0%"   stop-color="#283050"/>
+              <stop offset="100%" stop-color="#141828"/>
+            </radialGradient>
+            <radialGradient id="face-grad-4" cx="40%" cy="35%" r="65%">
+              <stop offset="0%"   stop-color="#202848"/>
+              <stop offset="100%" stop-color="#101420"/>
+            </radialGradient>
+            <radialGradient id="face-grad-5" cx="40%" cy="35%" r="65%">
+              <stop offset="0%"   stop-color="#382858"/>
+              <stop offset="100%" stop-color="#1c1430"/>
+            </radialGradient>
+            <radialGradient id="face-grad-6" cx="40%" cy="35%" r="65%">
+              <stop offset="0%"   stop-color="#342250"/>
+              <stop offset="100%" stop-color="#1a1028"/>
+            </radialGradient>
+          </defs>
+
+          <!-- Misty floor -->
+          <path d="M 0 178 C 150 174 380 176 600 174 C 680 173 730 174 760 173 L 760 190 L 0 190 Z"
+            fill="rgba(8,6,18,.7)"/>
+
+          <!-- CHOIR FACES (6 singers, generated by JS) -->
+          <g id="faces-group"></g>
+
+          <!-- Connecting resonance lines between singers (will pulse when singing together) -->
+          <g id="resonance-lines"></g>
+
+        </svg>
+      </div>
+
+      <!-- VOWEL WHEEL -->
+      <div id="vowel-section">
+        <span id="vowel-label">Vowel</span>
+        <div id="vowel-strip">
+          <button class="vowel-btn active" data-vowel="ah">ah</button>
+          <button class="vowel-btn" data-vowel="oh">oh</button>
+          <button class="vowel-btn" data-vowel="oo">oo</button>
+          <button class="vowel-btn" data-vowel="ee">ee</button>
+          <button class="vowel-btn" data-vowel="mm">mm̃</button>
+          <button class="vowel-btn" data-vowel="ng">ng̃</button>
+          <button class="vowel-btn" data-vowel="eh">eh</button>
+        </div>
+      </div>
+
+      <!-- BREATHE BAR -->
+      <div id="breathe-section">
+        <span id="breathe-label">Breath</span>
+        <div id="breathe-outer"><div id="breathe-fill"></div></div>
+        <span id="breathe-val">65%</span>
+      </div>
+
+      <!-- VOICE PADS -->
+      <div id="voice-grid">
+        <div class="vpad t-light" data-sound="unison"       data-key="q" data-hold="1"><div class="hold-pip"></div><div class="vpad-icon">✨</div><div class="vpad-name">Unison</div><div class="vpad-key">Q</div></div>
+        <div class="vpad t-light" data-sound="fifth"        data-key="w" data-hold="1"><div class="hold-pip"></div><div class="vpad-icon">🎵</div><div class="vpad-name">Open Fifth</div><div class="vpad-key">W</div></div>
+        <div class="vpad t-gold"  data-sound="overtone"     data-key="e" data-hold="1"><div class="hold-pip"></div><div class="vpad-icon">🌀</div><div class="vpad-name">Overtone</div><div class="vpad-key">E</div></div>
+        <div class="vpad t-gold"  data-sound="breath-choir" data-key="r" data-hold="1"><div class="hold-pip"></div><div class="vpad-icon">💨</div><div class="vpad-name">Breath Choir</div><div class="vpad-key">R</div></div>
+        <div class="vpad t-light" data-sound="cluster"      data-key="a" data-hold="1"><div class="hold-pip"></div><div class="vpad-icon">🌌</div><div class="vpad-name">Tone Cluster</div><div class="vpad-key">A</div></div>
+        <div class="vpad t-warm"  data-sound="lament"       data-key="s" data-hold="1"><div class="hold-pip"></div><div class="vpad-icon">🌊</div><div class="vpad-name">Ancient Lament</div><div class="vpad-key">S</div></div>
+        <div class="vpad t-warm"  data-sound="rising"       data-key="d"><div class="vpad-icon">🔺</div><div class="vpad-name">Rising Call</div><div class="vpad-key">D</div></div>
+        <div class="vpad t-gold"  data-sound="cosmos"       data-key="f" data-hold="1"><div class="hold-pip"></div><div class="vpad-icon">⭐</div><div class="vpad-name">Cosmos</div><div class="vpad-key">F</div></div>
+      </div>
+
+      <!-- KEYBOARD -->
+      <div id="kb-section" style="position:relative;">
+        <div id="oct-outer">
+          <div id="oct-wheel"><div id="oct-wheel-inner"></div></div>
+          <div id="oct-lbl">Oct</div>
+        </div>
+        <div id="keyboard"></div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div id="panel">
+      <div class="psec">
+        <div class="ptitle">✦ Choir</div>
+        <button class="pBtn active" data-choir="six">Six Voices</button>
+        <button class="pBtn" data-choir="three">Three Voices</button>
+        <button class="pBtn" data-choir="twelve">Twelve Voices</button>
+        <button class="pBtn" data-choir="solo">Solo</button>
+      </div>
+      <div class="psec">
+        <div class="ptitle">✦ Voice</div>
+        <div class="knob-row">
+          <div class="kg">
+            <canvas class="knob" id="k-reverb"   width="44" height="44" data-min="0"   data-max="1"   data-val="0.8"  data-color="#c0b0f8"></canvas>
+            <div class="kl">Hall</div><div class="kv" id="v-reverb">0.80</div>
+          </div>
+          <div class="kg">
+            <canvas class="knob" id="k-detune"   width="44" height="44" data-min="0"   data-max="1"   data-val="0.45" data-color="#9080e0"></canvas>
+            <div class="kl">Spread</div><div class="kv" id="v-detune">0.45</div>
+          </div>
+        </div>
+        <div class="knob-row">
+          <div class="kg">
+            <canvas class="knob" id="k-warmth"   width="44" height="44" data-min="0"   data-max="1"   data-val="0.6"  data-color="#f0d880"></canvas>
+            <div class="kl">Warmth</div><div class="kv" id="v-warmth">0.60</div>
+          </div>
+          <div class="kg">
+            <canvas class="knob" id="k-breath"   width="44" height="44" data-min="0"   data-max="1"   data-val="0.35" data-color="#e8e0ff"></canvas>
+            <div class="kl">Air</div><div class="kv" id="v-breath">0.35</div>
+          </div>
+        </div>
+      </div>
+      <div class="psec">
+        <div class="ptitle">✦ Formant</div>
+        <div class="knob-row">
+          <div class="kg">
+            <canvas class="knob" id="k-f1"       width="44" height="44" data-min="0"   data-max="1"   data-val="0.5"  data-color="#e8e0ff"></canvas>
+            <div class="kl">F1</div><div class="kv" id="v-f1">0.50</div>
+          </div>
+          <div class="kg">
+            <canvas class="knob" id="k-f2"       width="44" height="44" data-min="0"   data-max="1"   data-val="0.5"  data-color="#c0b0f8"></canvas>
+            <div class="kl">F2</div><div class="kv" id="v-f2">0.50</div>
+          </div>
+        </div>
+      </div>
+      <div class="psec">
+        <div class="ptitle">✦ Modulation</div>
+        <div class="knob-row">
+          <div class="kg">
+            <canvas class="knob" id="k-vibrato"  width="44" height="44" data-min="0"   data-max="1"   data-val="0.35" data-color="#9080e0"></canvas>
+            <div class="kl">Vibrato</div><div class="kv" id="v-vibrato">0.35</div>
+          </div>
+          <div class="kg">
+            <canvas class="knob" id="k-drift"    width="44" height="44" data-min="0"   data-max="1"   data-val="0.5"  data-color="#6050c0"></canvas>
+            <div class="kl">Drift</div><div class="kv" id="v-drift">0.50</div>
+          </div>
+        </div>
+      </div>
+      <div id="lore-display">
+        <div id="lore-note">—</div>
+        <div id="lore-freq">— Hz</div>
+        <div id="lore-text">before the word<br>there was the sound</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="wave-bar"><canvas id="wave-canvas"></canvas></div>
+
+  <div id="controls">
+    <div class="kg">
+      <canvas class="knob" id="k-sub"     width="38" height="38" data-min="0" data-max="1" data-val="0.3"  data-color="#6050c0"></canvas>
+      <div class="kl">Sub</div><div class="kv" id="v-sub">0.30</div>
+    </div>
+    <div class="kg">
+      <canvas class="knob" id="k-shimmer" width="38" height="38" data-min="0" data-max="1" data-val="0.5"  data-color="#c0b0f8"></canvas>
+      <div class="kl">Shimmer</div><div class="kv" id="v-shimmer">0.50</div>
+    </div>
+    <div class="kg">
+      <canvas class="knob" id="k-space"   width="38" height="38" data-min="0" data-max="1" data-val="0.6"  data-color="#9080e0"></canvas>
+      <div class="kl">Space</div><div class="kv" id="v-space">0.60</div>
+    </div>
+    <div class="cdiv"></div>
+    <div style="font-family:var(--serif);font-style:italic;font-size:11px;color:rgba(192,176,248,.25);letter-spacing:.5px;line-height:1.6;">
+      the first voice<br>was not a word
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// PRIMUM — Celestial Choir
+// Voices before language.
+// Before the word there was the sound.
+// The vowel that preceded meaning.
+// The drone that held the tribe together in the dark.
+//
+// This instrument synthesizes the human voice using formant
+// synthesis — the acoustic theory of how vowels are shaped.
+// F1 and F2 are the two primary formant frequencies that define
+// every vowel in every human language. By controlling them
+// we can morph between AH, OH, OO, EE, EH, MM, NG —
+// the vowels that existed before any particular language did.
+// ══════════════════════════════════════════════════════════════
+
+let actx=null, convolver=null, analyser=null;
+const activeVoices=new Map();
+const holdNodes=new Map();
+let breathLevel=0.65;
+let currentVowel='ah';
+let choirSize=6;
+
+function getCtx(){
+  if(!actx) actx=new(window.AudioContext||window.webkitAudioContext)();
+  if(actx.state==='suspended') actx.resume();
+  if(!convolver) buildReverb();
+  if(!analyser){ analyser=actx.createAnalyser(); analyser.fftSize=512; analyser.connect(actx.destination); }
+  return actx;
+}
+
+const P={
+  reverb:.8, detune:.45, warmth:.6, breath:.35,
+  f1:.5, f2:.5, vibrato:.35, drift:.5,
+  sub:.3, shimmer:.5, space:.6,
+  choir:'six',
+};
+
+const NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+function midiToFreq(n){ return 440*Math.pow(2,(n-69)/12); }
+function midiName(n){ return NOTE_NAMES[n%12]+(Math.floor(n/12)-1); }
+
+// ── FORMANT FREQUENCIES (F1, F2) for each vowel ──
+// These are the actual measured formant frequencies for
+// a male voice. The vowel identity is defined entirely by
+// the ratio between F1 and F2.
+const VOWEL_FORMANTS = {
+  'ah': { f1: 800,  f2: 1200, name: 'AH', desc: 'the open mouth\nthe first sound' },
+  'oh': { f1: 500,  f2: 1000, name: 'OH', desc: 'lips rounding\nbefore sorrow' },
+  'oo': { f1: 300,  f2: 870,  name: 'OO', desc: 'the tunnel\nthrough dark' },
+  'ee': { f1: 270,  f2: 2300, name: 'EE', desc: 'brightness\nbefore meaning' },
+  'eh': { f1: 600,  f2: 1900, name: 'EH', desc: 'almost a word\nnot yet' },
+  'mm': { f1: 250,  f2: 900,  name: 'MM', desc: 'the hum\nbefore the word' },
+  'ng': { f1: 280,  f2: 2300, name: 'NG', desc: 'nasal resonance\nin the skull' },
+};
+
+// Lore that rotates
+const LORE = [
+  'before the word\nthere was the sound',
+  'the hum that held\nthe tribe in the dark',
+  'vowels existed\nbefore any language did',
+  'the first singer\ndid not know they were singing',
+  'the drone came first\nthen rhythm\nthen pitch\nthen meaning',
+  'every voice carries\nthe memory of silence',
+  'they sang to each other\nacross the fire',
+  'the mouth shaped\nthe world before words could',
+];
+
+// ── Reverb: vast space, cathedral of stone ──
+function buildReverb(){
+  const c=actx, dur=10, len=c.sampleRate*dur, buf=c.createBuffer(2,len,c.sampleRate);
+  for(let ch=0;ch<2;ch++){
+    const d=buf.getChannelData(ch);
+    for(let i=0;i<len;i++){
+      const env=Math.pow(1-i/len,1.0)*(0.5+0.5*Math.sin(i*.000035));
+      d[i]=(Math.random()*2-1)*env;
+    }
+  }
+  if(convolver)try{convolver.disconnect()}catch(e){}
+  convolver=c.createConvolver(); convolver.buffer=buf;
+  convolver.connect(c.destination);
+}
+
+function routeOut(c,node){
+  const dry=c.createGain(); dry.gain.value=1-P.reverb*.92;
+  const wet=c.createGain(); wet.gain.value=P.reverb*.92;
+  node.connect(dry); dry.connect(analyser);
+  node.connect(wet); wet.connect(convolver);
+  return{dry,wet};
+}
+
+// ══════════════════════════════════════════════════════════════
+// FORMANT VOICE SYNTHESIS
+//
+// A human voice is a buzzing source (the vocal folds) filtered
+// by the vocal tract (mouth, throat, nasal cavity).
+// The vocal folds generate a complex waveform (sawtooth-like).
+// The vocal tract acts as a series of bandpass filters whose
+// center frequencies (formants) determine the vowel.
+// We model this with:
+//   - Source: sawtooth oscillator + subharmonics (chest voice)
+//   - Formant 1: low bandpass (jaw height / vowel openness)
+//   - Formant 2: high bandpass (tongue position front/back)
+//   - Formant 3: fixed upper partial (voice "ring")
+//   - Breath noise: high-passed noise component
+//   - Each voice in the choir is slightly detuned
+// ══════════════════════════════════════════════════════════════
+function buildVoice(c, freq, voiceIdx, numVoices, vel=0.75){
+  const now=c.currentTime;
+  const vf=VOWEL_FORMANTS[currentVowel]||VOWEL_FORMANTS['ah'];
+  const nodes=[];
+
+  // Each voice in the choir is slightly detuned from the fundamental
+  const spread=P.detune*30; // cents spread across choir
+  const detuneOffset=(voiceIdx/(Math.max(1,numVoices-1))-.5)*spread;
+  // Slow drift LFO per voice — they don't all drift the same direction
+  const driftRate=0.03+voiceIdx*.018+Math.random()*.02;
+
+  // ── SOURCE: vocal fold oscillation ──
+  const source=c.createOscillator(); source.type='sawtooth';
+  source.frequency.value=freq;
+  source.detune.value=detuneOffset;
+
+  // Drift: each voice has its own slow pitch wander (they're human, not machines)
+  if(P.drift>.02){
+    const driftLFO=c.createOscillator(); driftLFO.frequency.value=driftRate;
+    const driftG=c.createGain(); driftG.gain.value=P.drift*8;
+    driftLFO.connect(driftG); driftG.connect(source.detune);
+    driftLFO.start(now); nodes.push(driftLFO);
+  }
+
+  // Vibrato: natural pitch trembling
+  if(P.vibrato>.02){
+    const vib=c.createOscillator(); vib.frequency.value=5.2+voiceIdx*.15+Math.random()*.3;
+    const vibG=c.createGain(); vibG.gain.value=P.vibrato*7;
+    vib.connect(vibG); vibG.connect(source.frequency);
+    vib.start(now); nodes.push(vib);
+  }
+
+  source.start(now); nodes.push(source);
+
+  // ── FORMANT FILTER BANK ──
+  // F1: jaw / openness
+  const f1Freq=vf.f1*(0.8+P.f1*.4);
+  const bpf1=c.createBiquadFilter(); bpf1.type='bandpass';
+  bpf1.frequency.value=f1Freq; bpf1.Q.value=3.5;
+
+  // F2: tongue position
+  const f2Freq=vf.f2*(0.8+P.f2*.4);
+  const bpf2=c.createBiquadFilter(); bpf2.type='bandpass';
+  bpf2.frequency.value=f2Freq; bpf2.Q.value=5;
+
+  // F3: fixed upper formant (gives "ring" to the voice)
+  const bpf3=c.createBiquadFilter(); bpf3.type='bandpass';
+  bpf3.frequency.value=2800+(voiceIdx*80); bpf3.Q.value=8;
+
+  // Nasality: for MM, NG — nasal formant (around 250-300Hz)
+  let nasal=null;
+  if(currentVowel==='mm'||currentVowel==='ng'){
+    nasal=c.createBiquadFilter(); nasal.type='bandpass';
+    nasal.frequency.value=270; nasal.Q.value=4;
+  }
+
+  // Mix formants
+  const mix=c.createGain(); mix.gain.value=0;
+
+  // Amplitudes: F1 and F2 carry the main energy, F3 is quieter
+  const g1=c.createGain(); g1.gain.value=0.55;
+  const g2=c.createGain(); g2.gain.value=0.38;
+  const g3=c.createGain(); g3.gain.value=0.12*P.warmth;
+
+  source.connect(bpf1); bpf1.connect(g1); g1.connect(mix);
+  source.connect(bpf2); bpf2.connect(g2); g2.connect(mix);
+  source.connect(bpf3); bpf3.connect(g3); g3.connect(mix);
+
+  if(nasal){
+    const gN=c.createGain(); gN.gain.value=0.3;
+    source.connect(nasal); nasal.connect(gN); gN.connect(mix);
+  }
+
+  // ── WARMTH: add chest voice sub-partial ──
+  if(P.warmth>.05){
+    const chest=c.createOscillator(); chest.type='triangle';
+    chest.frequency.value=freq*.5; chest.detune.value=detuneOffset;
+    const chestG=c.createGain(); chestG.gain.value=P.warmth*.25;
+    chest.connect(chestG); chestG.connect(mix);
+    chest.start(now); nodes.push(chest);
+  }
+
+  // ── SHIMMER: high harmonic shimmer ──
+  if(P.shimmer>.02){
+    const shimOsc=c.createOscillator(); shimOsc.type='sine';
+    shimOsc.frequency.value=freq*3*(1+voiceIdx*.015);
+    const shimLFO=c.createOscillator(); shimLFO.frequency.value=.12+voiceIdx*.02;
+    const shimG=c.createGain(); shimG.gain.value=P.shimmer*.08;
+    const shimLG=c.createGain(); shimLG.gain.value=P.shimmer*3;
+    shimLFO.connect(shimLG); shimLG.connect(shimOsc.detune);
+    shimOsc.connect(shimG); shimG.connect(mix);
+    shimOsc.start(now); shimLFO.start(now); nodes.push(shimOsc,shimLFO);
+  }
+
+  // ── BREATH NOISE ──
+  if(P.breath>.02){
+    const bLen=c.sampleRate*3;
+    const bBuf=c.createBuffer(1,bLen,c.sampleRate);
+    const bd=bBuf.getChannelData(0);
+    let b0=0,b1=0;
+    for(let i=0;i<bLen;i++){
+      const w=Math.random()*2-1;
+      b0=.97*b0+w*.1; b1=.9*b1+w*.2;
+      bd[i]=(b0+b1)*.4;
+    }
+    const bs=c.createBufferSource(); bs.buffer=bBuf; bs.loop=true;
+    const bHpf=c.createBiquadFilter(); bHpf.type='highpass'; bHpf.frequency.value=f2Freq*.6;
+    const bG=c.createGain(); bG.gain.value=P.breath*breathLevel*.15/numVoices;
+    bs.connect(bHpf); bHpf.connect(bG); bG.connect(mix);
+    bs.start(now); nodes.push(bs);
+  }
+
+  // Attack envelope: the voice swells in (breath onset)
+  mix.gain.setValueAtTime(0,now);
+  mix.gain.linearRampToValueAtTime(vel*(breathLevel+.2)*.6/Math.sqrt(numVoices), now+.15+voiceIdx*.04);
+
+  return { source, mix, nodes };
+}
+
+function singNote(noteNum, vel=0.75){
+  const c=getCtx();
+  const freq=midiToFreq(noteNum);
+  const now=c.currentTime;
+  const key=`note-${noteNum}`;
+
+  if(activeVoices.has(key)){
+    const prev=activeVoices.get(key);
+    prev.master.gain.setTargetAtTime(0,now,.25);
+    setTimeout(()=>prev.nodes.forEach(n=>{try{n.stop()}catch(e){}}),3000);
+    activeVoices.delete(key);
+  }
+
+  const n=choirSize;
+  const allNodes=[];
+  const master=c.createGain(); master.gain.value=1;
+
+  for(let i=0;i<n;i++){
+    const v=buildVoice(c,freq,i,n,vel);
+    v.mix.connect(master);
+    allNodes.push(...v.nodes, v.source);
+  }
+
+  // Sub oscillator
+  if(P.sub>.02){
+    const sub=c.createOscillator(); sub.type='sine'; sub.frequency.value=freq*.5;
+    const sG=c.createGain(); sG.gain.value=0;
+    sG.gain.linearRampToValueAtTime(vel*P.sub*.35,now+.3);
+    sub.connect(sG); sG.connect(master);
+    sub.start(now); allNodes.push(sub);
+  }
+
+  // Spatial widening
+  const lpfL=c.createBiquadFilter(); lpfL.type='lowpass';
+  lpfL.frequency.value=800+P.space*5000;
+  master.connect(lpfL);
+
+  const r=routeOut(c,lpfL);
+  activeVoices.set(key,{master,lpf:lpfL,nodes:allNodes,...r});
+
+  updateDisplay(noteNum,freq);
+  animateFaces(true, noteNum);
+  drawResonanceLines();
+  document.getElementById('power-dot').classList.add('on');
+  document.getElementById('hs-choir').textContent='SINGING';
+  document.getElementById('hs-choir').className='lit';
+}
+
+function stopNote(noteNum){
+  const key=`note-${noteNum}`;
+  const v=activeVoices.get(key); if(!v)return;
+  const c=actx,now=c.currentTime;
+  v.master.gain.setTargetAtTime(0,now,.4);
+  setTimeout(()=>{
+    v.nodes.forEach(n=>{try{n.stop()}catch(e){}});
+    try{v.dry?.disconnect();v.wet?.disconnect();}catch(e){}
+  },3000);
+  activeVoices.delete(key);
+  if(activeVoices.size===0&&holdNodes.size===0){
+    animateFaces(false);
+    document.getElementById('hs-choir').textContent='silent';
+    document.getElementById('hs-choir').className='';
+    document.getElementById('power-dot').classList.remove('on');
+    clearResonanceLines();
+  }
+}
+
+function updateDisplay(noteNum,freq){
+  const name=NOTE_NAMES[noteNum%12];
+  document.getElementById('lore-note').textContent=name;
+  document.getElementById('lore-freq').textContent=Math.round(freq)+' Hz';
+  document.getElementById('lore-text').innerHTML=LORE[Math.floor(Math.random()*LORE.length)].replace(/\n/g,'<br>');
+  document.getElementById('hs-voice').textContent=name+(Math.floor(noteNum/12)-1);
+  document.getElementById('hs-voice').className='lit';
+  clearTimeout(window._voiceT);window._voiceT=setTimeout(()=>document.getElementById('hs-voice').className='',600);
+}
+
+// ══════════════════════════════════════════════════════════════
+// FACE SVG — six timeless singing faces
+// Deliberately archetypal, almost icon-like.
+// No specific ethnicity. The face before faces had names.
+// ══════════════════════════════════════════════════════════════
+// ANGEL COLOR PALETTES — each angel has a slightly different
+// celestial light color. Gold halos, white-violet faces.
+const ANGEL_COLORS=[
+  {face:'rgba(232,228,255,.82)',stroke:'rgba(255,250,230,.5)',halo:'rgba(255,240,160,.9)',ray:'rgba(255,240,160,.18)',ring:'rgba(192,176,248,.55)',wing:'rgba(200,210,255,.22)'},
+  {face:'rgba(220,235,255,.78)',stroke:'rgba(255,250,240,.45)',halo:'rgba(240,220,120,.85)',ray:'rgba(240,220,120,.16)',ring:'rgba(160,200,240,.5)', wing:'rgba(190,215,255,.2)'},
+  {face:'rgba(238,230,255,.80)',stroke:'rgba(255,252,235,.48)',halo:'rgba(255,248,180,.92)',ray:'rgba(255,248,180,.2)', ring:'rgba(210,190,255,.52)',wing:'rgba(215,205,255,.22)'},
+  {face:'rgba(225,238,255,.76)',stroke:'rgba(255,252,238,.44)',halo:'rgba(248,228,110,.88)',ray:'rgba(248,228,110,.17)',ring:'rgba(170,210,248,.48)',wing:'rgba(195,220,255,.2)'},
+  {face:'rgba(235,225,255,.82)',stroke:'rgba(255,248,232,.5)', halo:'rgba(255,236,140,.9)',ray:'rgba(255,236,140,.19)',ring:'rgba(200,180,255,.52)',wing:'rgba(210,200,255,.22)'},
+  {face:'rgba(228,232,255,.78)',stroke:'rgba(255,250,235,.46)',halo:'rgba(244,224,130,.87)',ray:'rgba(244,224,130,.17)',ring:'rgba(180,205,248,.5)', wing:'rgba(200,212,255,.2)'},
+];
+
+// Each angel has slightly different proportions
+const ANGEL_SHAPES=[
+  {rx:22,ry:28,wingSpan:52,wingH:38,mouthW:10},
+  {rx:20,ry:26,wingSpan:48,wingH:35,mouthW:9},
+  {rx:21,ry:30,wingSpan:50,wingH:40,mouthW:9.5},
+  {rx:23,ry:27,wingSpan:54,wingH:36,mouthW:10.5},
+  {rx:20,ry:29,wingSpan:49,wingH:38,mouthW:9},
+  {rx:22,ry:27,wingSpan:51,wingH:37,mouthW:10},
+];
+
+function buildFaces(){
+  const g=document.getElementById('faces-group'); g.innerHTML='';
+  const n=6, spacing=760/n;
+
+  for(let i=0;i<n;i++){
+    const cx=spacing*.5+i*spacing;
+    const cy=115;
+    const ac=ANGEL_COLORS[i];
+    const as=ANGEL_SHAPES[i];
+
+    const grp=document.createElementNS('http://www.w3.org/2000/svg','g');
+    grp.setAttribute('class','voice-face');
+    grp.setAttribute('id',`face-${i}`);
+    grp.setAttribute('transform',`translate(${cx},${cy})`);
+
+    // ── WINGS (behind everything) ──
+    // Left wing — feathered arch
+    const wingL=document.createElementNS('http://www.w3.org/2000/svg','path');
+    wingL.setAttribute('d',`
+      M 0 0
+      C ${-as.wingSpan*.35} ${-as.wingH*.5}
+        ${-as.wingSpan*.8}  ${-as.wingH*.3}
+        ${-as.wingSpan}     ${as.wingH*.1}
+      C ${-as.wingSpan*.85} ${as.wingH*.55}
+        ${-as.wingSpan*.5}  ${as.wingH*.6}
+        ${-as.rx*1.1}       ${as.wingH*.35}
+      C ${-as.wingSpan*.3}  ${as.wingH*.5}
+        ${-as.wingSpan*.55} ${as.wingH*.35}
+        ${-as.wingSpan*.7}  ${as.wingH*.2}
+      C ${-as.wingSpan*.6}  ${-as.wingH*.1}
+        ${-as.wingSpan*.35} ${-as.wingH*.3}
+        0 0
+    `);
+    wingL.setAttribute('fill',ac.wing);
+    wingL.setAttribute('stroke',`rgba(220,215,255,.15)`);
+    wingL.setAttribute('stroke-width','0.7');
+    wingL.setAttribute('class','face-aura');
+    wingL.setAttribute('filter','url(#soft-glow)');
+    grp.appendChild(wingL);
+
+    // Right wing — mirror
+    const wingR=document.createElementNS('http://www.w3.org/2000/svg','path');
+    wingR.setAttribute('d',`
+      M 0 0
+      C ${as.wingSpan*.35}  ${-as.wingH*.5}
+        ${as.wingSpan*.8}   ${-as.wingH*.3}
+        ${as.wingSpan}      ${as.wingH*.1}
+      C ${as.wingSpan*.85}  ${as.wingH*.55}
+        ${as.wingSpan*.5}   ${as.wingH*.6}
+        ${as.rx*1.1}        ${as.wingH*.35}
+      C ${as.wingSpan*.3}   ${as.wingH*.5}
+        ${as.wingSpan*.55}  ${as.wingH*.35}
+        ${as.wingSpan*.7}   ${as.wingH*.2}
+      C ${as.wingSpan*.6}   ${-as.wingH*.1}
+        ${as.wingSpan*.35}  ${-as.wingH*.3}
+        0 0
+    `);
+    wingR.setAttribute('fill',ac.wing);
+    wingR.setAttribute('stroke',`rgba(220,215,255,.15)`);
+    wingR.setAttribute('stroke-width','0.7');
+    wingR.setAttribute('class','face-aura');
+    wingR.setAttribute('filter','url(#soft-glow)');
+    grp.appendChild(wingR);
+
+    // Wing feather lines — left
+    const numFeathers=5;
+    for(let f=0;f<numFeathers;f++){
+      const t=(f+1)/(numFeathers+1);
+      const fx=-as.wingSpan*t*(0.7+t*.3);
+      const fy= -as.wingH*.4+t*as.wingH*.7;
+      const fl=document.createElementNS('http://www.w3.org/2000/svg','line');
+      fl.setAttribute('x1','0'); fl.setAttribute('y1','0');
+      fl.setAttribute('x2',fx); fl.setAttribute('y2',fy);
+      fl.setAttribute('stroke',`rgba(220,215,255,.08)`);
+      fl.setAttribute('stroke-width','0.6');
+      fl.setAttribute('pointer-events','none');
+      grp.appendChild(fl);
+    }
+    // Wing feather lines — right
+    for(let f=0;f<numFeathers;f++){
+      const t=(f+1)/(numFeathers+1);
+      const fx= as.wingSpan*t*(0.7+t*.3);
+      const fy= -as.wingH*.4+t*as.wingH*.7;
+      const fl=document.createElementNS('http://www.w3.org/2000/svg','line');
+      fl.setAttribute('x1','0'); fl.setAttribute('y1','0');
+      fl.setAttribute('x2',fx); fl.setAttribute('y2',fy);
+      fl.setAttribute('stroke',`rgba(220,215,255,.08)`);
+      fl.setAttribute('stroke-width','0.6');
+      fl.setAttribute('pointer-events','none');
+      grp.appendChild(fl);
+    }
+
+    // ── BODY ROBE (simple suggestion below face) ──
+    const robe=document.createElementNS('http://www.w3.org/2000/svg','path');
+    robe.setAttribute('d',`
+      M ${-as.rx*.7} ${as.ry*.7}
+      Q ${-as.rx*1.2} ${as.ry*1.6} ${-as.rx*1.5} ${as.ry*2.2}
+      L ${as.rx*1.5} ${as.ry*2.2}
+      Q ${as.rx*1.2} ${as.ry*1.6} ${as.rx*.7} ${as.ry*.7}
+    `);
+    robe.setAttribute('fill',`rgba(200,210,255,.08)`);
+    robe.setAttribute('stroke',`rgba(220,215,255,.12)`);
+    robe.setAttribute('stroke-width','0.6');
+    robe.setAttribute('pointer-events','none');
+    grp.appendChild(robe);
+
+    // ── DIVINE LIGHT RAYS (behind the halo) ──
+    // 12 rays emanating from halo center
+    const numRays=12;
+    for(let r=0;r<numRays;r++){
+      const angle=(r/numRays)*Math.PI*2;
+      const inner=as.rx*1.35;
+      const outer=as.rx*2.8+Math.sin(r*2.1)*8;
+      const ray=document.createElementNS('http://www.w3.org/2000/svg','line');
+      ray.setAttribute('x1', Math.cos(angle)*inner);
+      ray.setAttribute('y1',-as.ry*.9+Math.sin(angle)*inner*.5);
+      ray.setAttribute('x2', Math.cos(angle)*outer);
+      ray.setAttribute('y2',-as.ry*.9+Math.sin(angle)*outer*.4);
+      ray.setAttribute('stroke',ac.ray);
+      ray.setAttribute('stroke-width', r%3===0?'1.4':'0.8');
+      ray.setAttribute('stroke-linecap','round');
+      ray.setAttribute('class','face-aura');
+      grp.appendChild(ray);
+    }
+
+    // ── HALO ──
+    // Outer soft glow ring of halo
+    const haloGlow=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    haloGlow.setAttribute('cx',0); haloGlow.setAttribute('cy',-as.ry*.9);
+    haloGlow.setAttribute('r',as.rx*1.55);
+    haloGlow.setAttribute('fill','none');
+    haloGlow.setAttribute('stroke',ac.halo.replace('.9',',.18)').replace('rgba','rgba'));
+    haloGlow.setAttribute('stroke-width','10');
+    haloGlow.setAttribute('class','face-glow');
+    haloGlow.setAttribute('filter','url(#face-glow)');
+    grp.appendChild(haloGlow);
+
+    // Halo ring proper
+    const halo=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    halo.setAttribute('cx',0); halo.setAttribute('cy',-as.ry*.9);
+    halo.setAttribute('r',as.rx*1.42);
+    halo.setAttribute('fill','none');
+    halo.setAttribute('stroke',ac.halo);
+    halo.setAttribute('stroke-width','2.2');
+    halo.setAttribute('opacity','.88');
+    grp.appendChild(halo);
+
+    // Halo inner ring (double halo, classical)
+    const haloInner=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    haloInner.setAttribute('cx',0); haloInner.setAttribute('cy',-as.ry*.9);
+    haloInner.setAttribute('r',as.rx*1.22);
+    haloInner.setAttribute('fill','none');
+    haloInner.setAttribute('stroke',ac.halo.replace(',.9',',.35'));
+    haloInner.setAttribute('stroke-width','0.8');
+    grp.appendChild(haloInner);
+
+    // Halo cross-hatching (medieval illuminated manuscript style)
+    for(let h=0;h<8;h++){
+      const ha=(h/8)*Math.PI*2;
+      const tick=document.createElementNS('http://www.w3.org/2000/svg','line');
+      const r1=as.rx*1.28, r2=as.rx*1.55;
+      tick.setAttribute('x1',Math.cos(ha)*r1); tick.setAttribute('y1',-as.ry*.9+Math.sin(ha)*r1);
+      tick.setAttribute('x2',Math.cos(ha)*r2); tick.setAttribute('y2',-as.ry*.9+Math.sin(ha)*r2);
+      tick.setAttribute('stroke',ac.halo.replace(',.9',',.4'));
+      tick.setAttribute('stroke-width','0.7');
+      tick.setAttribute('pointer-events','none');
+      grp.appendChild(tick);
+    }
+
+    // ── FACE GLOW BLOOM ──
+    const bloom=document.createElementNS('http://www.w3.org/2000/svg','ellipse');
+    bloom.setAttribute('cx',0); bloom.setAttribute('cy',0);
+    bloom.setAttribute('rx',as.rx+14); bloom.setAttribute('ry',as.ry+12);
+    bloom.setAttribute('fill',`rgba(240,235,255,.0)`);
+    bloom.setAttribute('stroke',`rgba(220,215,255,.2)`);
+    bloom.setAttribute('stroke-width','18');
+    bloom.setAttribute('class','face-glow');
+    bloom.setAttribute('filter','url(#face-glow)');
+    grp.appendChild(bloom);
+
+    // ── FACE ──
+    // Luminous, almost featureless — the face before individuality
+    // Slightly elongated, lit from within
+    const face=document.createElementNS('http://www.w3.org/2000/svg','ellipse');
+    face.setAttribute('cx',0); face.setAttribute('cy',0);
+    face.setAttribute('rx',as.rx); face.setAttribute('ry',as.ry);
+    face.setAttribute('fill',ac.face);
+    face.setAttribute('stroke',ac.stroke);
+    face.setAttribute('stroke-width','0.8');
+    grp.appendChild(face);
+
+    // Face inner light (bright center suggesting inner radiance)
+    const faceGlow=document.createElementNS('http://www.w3.org/2000/svg','ellipse');
+    faceGlow.setAttribute('cx','-3'); faceGlow.setAttribute('cy',`${-as.ry*.15}`);
+    faceGlow.setAttribute('rx',as.rx*.55); faceGlow.setAttribute('ry',as.ry*.45);
+    faceGlow.setAttribute('fill','rgba(255,255,255,.18)');
+    faceGlow.setAttribute('pointer-events','none');
+    grp.appendChild(faceGlow);
+
+    // ── EYES ── closed, downcast, in song
+    // Left eye — closed arc, glowing lid
+    const eyeLPath=document.createElementNS('http://www.w3.org/2000/svg','path');
+    eyeLPath.setAttribute('d',`M ${-as.rx*.48} ${-as.ry*.12} Q ${-as.rx*.2} ${-as.ry*.22} ${-as.rx*.02} ${-as.ry*.13}`);
+    eyeLPath.setAttribute('fill','none');
+    eyeLPath.setAttribute('stroke',ac.stroke);
+    eyeLPath.setAttribute('stroke-width','1.2');
+    eyeLPath.setAttribute('stroke-linecap','round');
+    eyeLPath.setAttribute('class','face-eyes');
+    grp.appendChild(eyeLPath);
+
+    // Right eye
+    const eyeRPath=document.createElementNS('http://www.w3.org/2000/svg','path');
+    eyeRPath.setAttribute('d',`M ${as.rx*.02} ${-as.ry*.13} Q ${as.rx*.2} ${-as.ry*.22} ${as.rx*.48} ${-as.ry*.12}`);
+    eyeRPath.setAttribute('fill','none');
+    eyeRPath.setAttribute('stroke',ac.stroke);
+    eyeRPath.setAttribute('stroke-width','1.2');
+    eyeRPath.setAttribute('stroke-linecap','round');
+    eyeRPath.setAttribute('class','face-eyes');
+    grp.appendChild(eyeRPath);
+
+    // Tiny light glints at eye corners (heavenly)
+    [[-as.rx*.48,-as.ry*.12],[as.rx*.48,-as.ry*.12]].forEach(([ex,ey])=>{
+      const gl=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      gl.setAttribute('cx',ex); gl.setAttribute('cy',ey);
+      gl.setAttribute('r','1.2');
+      gl.setAttribute('fill','rgba(255,255,255,.7)');
+      gl.setAttribute('pointer-events','none');
+      grp.appendChild(gl);
+    });
+
+    // ── NOSE ── barely there — just shadow
+    const noseEl=document.createElementNS('http://www.w3.org/2000/svg','path');
+    noseEl.setAttribute('d',`M 0 ${as.ry*.12} Q ${-as.rx*.12} ${as.ry*.24} 0 ${as.ry*.3} Q ${as.rx*.12} ${as.ry*.24} 0 ${as.ry*.12}`);
+    noseEl.setAttribute('fill','none');
+    noseEl.setAttribute('stroke','rgba(200,195,240,.22)');
+    noseEl.setAttribute('stroke-width','0.8');
+    noseEl.setAttribute('stroke-linecap','round');
+    noseEl.setAttribute('pointer-events','none');
+    grp.appendChild(noseEl);
+
+    // ── MOUTH ── open in song, luminous inside
+    const mouthCY=as.ry*.6;
+    // Outer lips
+    const mouthEl=document.createElementNS('http://www.w3.org/2000/svg','ellipse');
+    mouthEl.setAttribute('cx',0); mouthEl.setAttribute('cy',mouthCY);
+    mouthEl.setAttribute('rx',as.mouthW*.5); mouthEl.setAttribute('ry',as.mouthW*.3);
+    mouthEl.setAttribute('fill','rgba(8,4,20,.85)');
+    mouthEl.setAttribute('stroke',ac.stroke);
+    mouthEl.setAttribute('stroke-width','0.9');
+    mouthEl.setAttribute('class','face-mouth');
+    grp.appendChild(mouthEl);
+
+    // Inner luminance — light coming from within when singing
+    const mouthLight=document.createElementNS('http://www.w3.org/2000/svg','ellipse');
+    mouthLight.setAttribute('cx',0); mouthLight.setAttribute('cy',mouthCY);
+    mouthLight.setAttribute('rx',as.mouthW*.28); mouthLight.setAttribute('ry',as.mouthW*.16);
+    mouthLight.setAttribute('fill','rgba(200,180,255,.0)');
+    mouthLight.setAttribute('class','face-glow');
+    mouthLight.setAttribute('filter','url(#soft-glow)');
+    mouthLight.setAttribute('pointer-events','none');
+    grp.appendChild(mouthLight);
+
+    // ── SOUND RING ── expands when singing
+    const ring=document.createElementNS('http://www.w3.org/2000/svg','ellipse');
+    ring.setAttribute('cx',0); ring.setAttribute('cy',0);
+    ring.setAttribute('rx',as.rx+8); ring.setAttribute('ry',as.ry+8);
+    ring.setAttribute('fill','none');
+    ring.setAttribute('stroke',ac.ring);
+    ring.setAttribute('stroke-width','1.2');
+    ring.setAttribute('class','sound-ring');
+    grp.appendChild(ring);
+
+    // ── SINGING DOTS ── float from halo when singing
+    for(let d=0;d<4;d++){
+      const angle=(-Math.PI/2)+((d-1.5)/3)*(Math.PI*.7);
+      const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      const dx=Math.cos(angle)*(as.rx*1.45+4);
+      const dy=-as.ry*.9+Math.sin(angle)*(as.rx*.8);
+      dot.setAttribute('cx',dx); dot.setAttribute('cy',dy);
+      dot.setAttribute('r','1.8');
+      dot.setAttribute('fill',ac.halo);
+      dot.setAttribute('class','sing-dot');
+      dot.style.animationDelay=(d*.14)+'s';
+      dot.setAttribute('opacity','0');
+      grp.appendChild(dot);
+    }
+
+    // ── HIT ZONE ──
+    grp.addEventListener('click',()=>{
+      getCtx();
+      const baseFreq=220*(1+i*.1);
+      singNote(Math.round(69+12*Math.log2(baseFreq/440)),0.65+Math.random()*.35);
+    });
+    grp.addEventListener('touchstart',e=>{e.preventDefault();getCtx();const baseFreq=220*(1+i*.1);singNote(Math.round(69+12*Math.log2(baseFreq/440)),0.65+Math.random()*.35);},{passive:false});
+
+    g.appendChild(grp);
+  }
+}
+
+function animateFaces(on, noteNum){
+  const n=choirSize;
+  for(let i=0;i<6;i++){
+    const face=document.getElementById(`face-${i}`);
+    if(!face)continue;
+    if(on && i<n){
+      face.classList.add('singing');
+      face.classList.remove('humming');
+    } else if(on){
+      face.classList.add('humming');
+      face.classList.remove('singing');
+    } else {
+      face.classList.remove('singing','humming');
+    }
+  }
+}
+
+function drawResonanceLines(){
+  const g=document.getElementById('resonance-lines'); g.innerHTML='';
+  const spacing=760/6;
+  if(activeVoices.size===0&&holdNodes.size===0)return;
+  for(let i=0;i<5;i++){
+    const x1=spacing*.5+i*spacing;
+    const x2=spacing*.5+(i+1)*spacing;
+    const line=document.createElementNS('http://www.w3.org/2000/svg','path');
+    line.setAttribute('d',`M ${x1} 120 Q ${(x1+x2)/2} ${80+Math.random()*30} ${x2} 120`);
+    line.setAttribute('fill','none');
+    line.setAttribute('stroke','rgba(192,176,248,.12)');
+    line.setAttribute('stroke-width','1');
+    line.setAttribute('stroke-dasharray','2,4');
+    g.appendChild(line);
+  }
+}
+function clearResonanceLines(){
+  document.getElementById('resonance-lines').innerHTML='';
+}
+
+// ══════════════════════════════════════════════════════════════
+// VOICE PADS
+// ══════════════════════════════════════════════════════════════
+const VOICE_SOUNDS={
+  'unison': c=>{
+    // All voices on one note — pure unison, slightly spread
+    const now=c.currentTime,allN=[],master=c.createGain();master.gain.value=0;
+    master.gain.linearRampToValueAtTime(.6,now+.2);
+    for(let i=0;i<choirSize;i++){
+      const v=buildVoice(c,110,i,choirSize,.72);
+      v.mix.connect(master);allN.push(...v.nodes,v.source);
+    }
+    const lpf=c.createBiquadFilter();lpf.type='lowpass';lpf.frequency.value=3000;
+    master.connect(lpf);routeOut(c,lpf);
+    animateFaces(true);drawResonanceLines();
+    return{nodes:allN,master};
+  },
+  'fifth': c=>{
+    // Open fifth — the first harmony humans probably found
+    const now=c.currentTime,allN=[],master=c.createGain();master.gain.value=0;
+    master.gain.linearRampToValueAtTime(.55,now+.25);
+    [[110,0],[165,1],[220,2]].forEach(([f,vi])=>{
+      for(let j=0;j<2;j++){
+        const v=buildVoice(c,f,vi*2+j,6,.65);
+        v.mix.connect(master);allN.push(...v.nodes,v.source);
+      }
+    });
+    const lpf=c.createBiquadFilter();lpf.type='lowpass';lpf.frequency.value=3500;
+    master.connect(lpf);routeOut(c,lpf);
+    animateFaces(true);drawResonanceLines();
+    return{nodes:allN,master};
+  },
+  'overtone': c=>{
+    // Overtone singing / throat singing simulation
+    // One fundamental, the upper partials float above it
+    const now=c.currentTime,allN=[],master=c.createGain();master.gain.value=0;
+    master.gain.linearRampToValueAtTime(.55,now+.3);
+    const base=82;
+    // Deep drone
+    const drone=c.createOscillator();drone.type='triangle';drone.frequency.value=base;
+    const dG=c.createGain();dG.gain.value=.5;
+    drone.connect(dG);dG.connect(master);drone.start(now);allN.push(drone);
+    // Floating upper partials
+    [3,4,5,6,7,8,9,10,12].forEach((h,i)=>{
+      const osc=c.createOscillator();osc.type='sine';
+      osc.frequency.value=base*h*(1+(Math.random()-.5)*.008);
+      const lfo=c.createOscillator();lfo.frequency.value=.06+i*.012+Math.random()*.01;
+      const lG=c.createGain();lG.gain.value=4+i;
+      lfo.connect(lG);lG.connect(osc.detune);
+      const bpf=c.createBiquadFilter();bpf.type='bandpass';
+      bpf.frequency.value=base*h;bpf.Q.value=12-i;
+      const g=c.createGain();g.gain.value=(.35-i*.025)*(h===4||h===5?1.4:1);
+      osc.connect(bpf);bpf.connect(g);g.connect(master);
+      osc.start(now);lfo.start(now);allN.push(osc,lfo);
+    });
+    const lpf=c.createBiquadFilter();lpf.type='lowpass';lpf.frequency.value=5000;
+    master.connect(lpf);routeOut(c,lpf);
+    animateFaces(true);
+    return{nodes:allN,master};
+  },
+  'breath-choir': c=>{
+    // Pure breath, almost no pitch — the exhale before the note
+    const now=c.currentTime,allN=[],master=c.createGain();master.gain.value=0;
+    master.gain.linearRampToValueAtTime(.4,now+.6);
+    for(let i=0;i<choirSize;i++){
+      const bLen=c.sampleRate*4;const bBuf=c.createBuffer(1,bLen,c.sampleRate);const bd=bBuf.getChannelData(0);
+      let b0=0,b1=0;for(let j=0;j<bLen;j++){const w=Math.random()*2-1;b0=.97*b0+w*.1;b1=.88*b1+w*.2;bd[j]=(b0+b1)*.4;}
+      const bs=c.createBufferSource();bs.buffer=bBuf;bs.loop=true;
+      const hpf=c.createBiquadFilter();hpf.type='bandpass';hpf.frequency.value=800+i*200;hpf.Q.value=.6;
+      const g=c.createGain();g.gain.value=.12/choirSize;
+      bs.connect(hpf);hpf.connect(g);g.connect(master);bs.start(now);allN.push(bs);
+      // Very faint pitch underneath the breath
+      const osc=c.createOscillator();osc.type='sine';osc.frequency.value=110*(1+i*.08);
+      const og=c.createGain();og.gain.value=.04/choirSize;
+      osc.connect(og);og.connect(master);osc.start(now);allN.push(osc);
+    }
+    routeOut(c,master);
+    animateFaces(true);
+    return{nodes:allN,master};
+  },
+  'cluster': c=>{
+    // Tone cluster: all semitones in a band — ancient dissonance
+    const now=c.currentTime,allN=[],master=c.createGain();master.gain.value=0;
+    master.gain.linearRampToValueAtTime(.5,now+.35);
+    for(let st=0;st<12;st++){
+      const f=110*Math.pow(2,st/12);
+      const osc=c.createOscillator();osc.type='sine';osc.frequency.value=f;
+      const lfo=c.createOscillator();lfo.frequency.value=.04+st*.006;
+      const lG=c.createGain();lG.gain.value=5;
+      lfo.connect(lG);lG.connect(osc.detune);
+      const g=c.createGain();g.gain.value=.12/12;
+      osc.connect(g);g.connect(master);osc.start(now);lfo.start(now);allN.push(osc,lfo);
+    }
+    const lpf=c.createBiquadFilter();lpf.type='lowpass';lpf.frequency.value=2000;
+    master.connect(lpf);routeOut(c,lpf);
+    animateFaces(true);
+    return{nodes:allN,master};
+  },
+  'lament': c=>{
+    // Descending grief call — a melody before language
+    const now=c.currentTime,allN=[],master=c.createGain();master.gain.value=0;
+    master.gain.linearRampToValueAtTime(.55,now+.15);
+    const pitches=[220,196,175,165,147,138,131,124,110];
+    pitches.forEach((freq,pi)=>{
+      const t=pi*.45;
+      for(let i=0;i<3;i++){
+        const v=buildVoice(c,freq,i,3,.6);
+        v.mix.gain.setValueAtTime(0,now+t);
+        v.mix.gain.linearRampToValueAtTime(.4,now+t+.08);
+        v.mix.gain.exponentialRampToValueAtTime(.001,now+t+.5);
+        v.mix.connect(master);allN.push(...v.nodes,v.source);
+      }
+    });
+    const lpf=c.createBiquadFilter();lpf.type='lowpass';lpf.frequency.value=2500;
+    master.connect(lpf);routeOut(c,lpf);
+    animateFaces(true);
+    return{nodes:allN,master};
+  },
+  'rising': c=>{
+    // Rising call — excitement, alert, greeting
+    const now=c.currentTime;
+    [110,138,165,196,220,262,330].forEach((f,i)=>{
+      setTimeout(()=>{
+        const c2=getCtx();
+        for(let j=0;j<3;j++){
+          const v=buildVoice(c2,f,j,3,.65);
+          const t=c2.currentTime;
+          v.mix.gain.setValueAtTime(0,t);
+          v.mix.gain.linearRampToValueAtTime(.45,t+.05);
+          v.mix.gain.exponentialRampToValueAtTime(.001,t+.35);
+          v.mix.connect(c2.destination);
+          routeOut(c2,v.mix);
+          setTimeout(()=>v.nodes.forEach(n=>{try{n.stop()}catch(e){}}),.5*1000);
+        }
+      },i*180);
+    });
+    animateFaces(true);setTimeout(()=>animateFaces(false),2000);
+    return null;
+  },
+  'cosmos': c=>{
+    // The cosmic drone — all voices on deep fundamental + octaves
+    // Like the sound of the universe itself
+    const now=c.currentTime,allN=[],master=c.createGain();master.gain.value=0;
+    master.gain.linearRampToValueAtTime(.55,now+1.5);
+    [27.5,55,110,165,220,330].forEach((f,i)=>{
+      const osc=c.createOscillator();osc.type=i<2?'triangle':'sine';osc.frequency.value=f;
+      const lfo=c.createOscillator();lfo.frequency.value=.02+i*.008;
+      const lG=c.createGain();lG.gain.value=3+i*.5;
+      lfo.connect(lG);lG.connect(osc.detune);
+      const g=c.createGain();g.gain.value=[.5,.35,.25,.18,.12,.07][i];
+      osc.connect(g);g.connect(master);osc.start(now);lfo.start(now);allN.push(osc,lfo);
+    });
+    // Formant filter over all
+    const bpf=c.createBiquadFilter();bpf.type='bandpass';
+    bpf.frequency.value=VOWEL_FORMANTS[currentVowel].f1;bpf.Q.value=2;
+    master.connect(bpf);routeOut(c,bpf);
+    animateFaces(true);drawResonanceLines();
+    return{nodes:allN,master};
+  },
+};
+
+function triggerPad(padEl,sound){
+  const c=getCtx();
+  const isHold=padEl.dataset.hold==='1';
+  if(isHold&&holdNodes.has(sound)){
+    const h=holdNodes.get(sound);
+    h.master.gain.setTargetAtTime(0,c.currentTime,.6);
+    setTimeout(()=>h.nodes.forEach(n=>{try{n.stop()}catch(e){}}),4000);
+    holdNodes.delete(sound);padEl.classList.remove('hold-on');
+    if(holdNodes.size===0&&activeVoices.size===0){animateFaces(false);clearResonanceLines();document.getElementById('power-dot').classList.remove('on');document.getElementById('hs-choir').textContent='silent';document.getElementById('hs-choir').className='';}
+    return;
+  }
+  const fn=VOICE_SOUNDS[sound];if(!fn)return;
+  const result=fn(c);
+  if(isHold&&result){holdNodes.set(sound,result);padEl.classList.add('hold-on');}
+  padEl.classList.add('hit');clearTimeout(padEl._t);padEl._t=setTimeout(()=>padEl.classList.remove('hit'),180);
+  document.getElementById('power-dot').classList.add('on');
+  document.getElementById('hs-choir').textContent='SINGING';
+  document.getElementById('hs-choir').className='lit';
+}
+
+document.querySelectorAll('.vpad').forEach(pad=>{
+  pad.addEventListener('mousedown',e=>{e.preventDefault();getCtx();triggerPad(pad,pad.dataset.sound);});
+  pad.addEventListener('touchstart',e=>{e.preventDefault();getCtx();triggerPad(pad,pad.dataset.sound);},{passive:false});
+});
+
+// ── Vowel selection ──
+document.querySelectorAll('.vowel-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.vowel-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentVowel=btn.dataset.vowel;
+    document.getElementById('hs-vowel').textContent=VOWEL_FORMANTS[currentVowel].name;
+    document.getElementById('hs-vowel').className='lit-g';
+    clearTimeout(window._vowelT);window._vowelT=setTimeout(()=>document.getElementById('hs-vowel').className='',500);
+  });
+});
+// Init vowel display
+document.getElementById('hs-vowel').textContent=VOWEL_FORMANTS['ah'].name;
+
+// ── Breath bar ──
+(function(){
+  const outer=document.getElementById('breathe-outer');let drag=false;
+  function u(x){const r=outer.getBoundingClientRect();breathLevel=Math.max(0,Math.min(1,(x-r.left)/r.width));document.getElementById('breathe-fill').style.width=(breathLevel*100)+'%';document.getElementById('breathe-val').textContent=Math.round(breathLevel*100)+'%';}
+  outer.addEventListener('mousedown',e=>{drag=true;u(e.clientX);e.preventDefault();});
+  window.addEventListener('mousemove',e=>{if(drag)u(e.clientX);});
+  window.addEventListener('mouseup',()=>{drag=false;});
+  outer.addEventListener('touchstart',e=>{drag=true;u(e.touches[0].clientX);e.preventDefault();},{passive:false});
+  window.addEventListener('touchmove',e=>{if(drag)u(e.touches[0].clientX);},{passive:false});
+  window.addEventListener('touchend',()=>{drag=false;});
+})();
+
+// ── Choir size ──
+document.querySelectorAll('[data-choir]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('[data-choir]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const map={six:6,three:3,twelve:12,solo:1};
+    choirSize=map[btn.dataset.choir]||6;
+    P.choir=btn.dataset.choir;
+  });
+});
+
+// ── Keyboard ──
+const WHITE_KEYS=[0,2,4,5,7,9,11],BLACK_SLOTS=[1,3,null,6,8,10,null];
+const KB_WHITE={a:0,s:1,d:2,f:3,g:4,h:5,j:6,k:7};
+const KB_BLACK={w:0,e:1,t:3,y:4,u:5};
+const PAD_KB={q:'unison',w:'fifth',e:'overtone',r:'breath-choir',a:'cluster',s:'lament',d:'rising',f:'cosmos'};
+const PAD_MAP={};document.querySelectorAll('.vpad').forEach(p=>{PAD_MAP[p.dataset.key]=p;});
+let kbOct=3;const OMIN=1,OMAX=6,SH=18;
+
+function buildKB(){
+  const el=document.getElementById('keyboard');el.innerHTML='';
+  const base=kbOct*12+12;
+  for(let i=0;i<8;i++){const n=base+WHITE_KEYS[i%7];const wk=document.createElement('div');wk.className='key white';wk.dataset.note=n;wk.innerHTML=`<span class="key-lbl">${'ASDFGHJK'[i]}</span>`;el.appendChild(wk);}
+  requestAnimationFrame(()=>{
+    el.querySelectorAll('.key.white').forEach((wk,i)=>{const slot=BLACK_SLOTS[i%7];if(slot==null)return;const n=base+slot;const bk=document.createElement('div');bk.className='key black';bk.dataset.note=n;bk.style.left=(wk.offsetLeft+wk.offsetWidth*.6)+'px';const lbls=['W','E','','T','Y','U',''];if(lbls[i])bk.innerHTML=`<span class="key-lbl">${lbls[i]}</span>`;el.appendChild(bk);});
+    el.querySelectorAll('.key').forEach(k=>{
+      const n=parseInt(k.dataset.note);
+      k.addEventListener('mousedown',e=>{e.preventDefault();getCtx();singNote(n,0.6+breathLevel*.4);k.classList.add('active');});
+      k.addEventListener('mouseup',()=>{stopNote(n);k.classList.remove('active');});
+      k.addEventListener('mouseleave',()=>{if(activeVoices.has(`note-${n}`)){stopNote(n);k.classList.remove('active');}});
+      k.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();getCtx();singNote(n,0.6+breathLevel*.4);k.classList.add('active');},{passive:false});
+      k.addEventListener('touchend',e=>{e.preventDefault();stopNote(n);k.classList.remove('active');},{passive:false});
+    });
+  });
+}
+function buildOctWheel(){
+  const inner=document.getElementById('oct-wheel-inner');inner.innerHTML='';
+  for(let o=OMAX;o>=OMIN;o--){const s=document.createElement('div');s.className='ow-slot'+(o===kbOct?' cur':'');s.textContent='C'+o;s.dataset.oct=o;inner.appendChild(s);}
+  scrollOW();
+}
+function scrollOW(){
+  const inner=document.getElementById('oct-wheel-inner');
+  const wH=document.getElementById('oct-wheel').clientHeight||78;
+  inner.style.transform=`translateY(${wH/2-SH/2-(OMAX-kbOct)*SH}px)`;
+  inner.querySelectorAll('.ow-slot').forEach(s=>s.classList.toggle('cur',parseInt(s.dataset.oct)===kbOct));
+}
+(function(){const wh=document.getElementById('oct-wheel');let sy=null,so=null;wh.addEventListener('mousedown',e=>{sy=e.clientY;so=kbOct;e.preventDefault();});document.addEventListener('mousemove',e=>{if(sy===null)return;const d=Math.round((sy-e.clientY)/SH);const n=Math.max(OMIN,Math.min(OMAX,so+d));if(n!==kbOct){kbOct=n;scrollOW();buildKB();}});document.addEventListener('mouseup',()=>{sy=null;});wh.addEventListener('wheel',e=>{e.preventDefault();kbOct=Math.max(OMIN,Math.min(OMAX,kbOct+(e.deltaY>0?-1:1)));scrollOW();buildKB();},{passive:false});wh.addEventListener('click',e=>{const s=e.target.closest('.ow-slot');if(s){kbOct=parseInt(s.dataset.oct);scrollOW();buildKB();}});})();
+
+document.addEventListener('keydown',e=>{
+  if(e.repeat||e.target.tagName==='INPUT')return;
+  const key=e.key.toLowerCase();
+  if(key==='z'){kbOct=Math.max(OMIN,kbOct-1);scrollOW();buildKB();return;}
+  if(key==='x'){kbOct=Math.min(OMAX,kbOct+1);scrollOW();buildKB();return;}
+  if(PAD_KB[key]&&PAD_MAP[key]){getCtx();triggerPad(PAD_MAP[key],PAD_KB[key]);return;}
+  const base=kbOct*12+12;let n=null;
+  if(KB_WHITE[key]!==undefined)n=base+WHITE_KEYS[KB_WHITE[key]];
+  else if(KB_BLACK[key]!==undefined){const s=BLACK_SLOTS[KB_BLACK[key]];if(s!=null)n=base+s;}
+  if(n!==null&&!activeVoices.has(`note-${n}`)){getCtx();singNote(n,0.6+breathLevel*.4);document.getElementById('keyboard')?.querySelectorAll('.key').forEach(k=>{if(parseInt(k.dataset.note)===n)k.classList.add('active');});}
+});
+document.addEventListener('keyup',e=>{
+  const key=e.key.toLowerCase();const base=kbOct*12+12;let n=null;
+  if(KB_WHITE[key]!==undefined)n=base+WHITE_KEYS[KB_WHITE[key]];
+  else if(KB_BLACK[key]!==undefined){const s=BLACK_SLOTS[KB_BLACK[key]];if(s!=null)n=base+s;}
+  if(n!==null){stopNote(n);document.getElementById('keyboard')?.querySelectorAll('.key').forEach(k=>{if(parseInt(k.dataset.note)===n)k.classList.remove('active');});}
+});
+
+// ── Knobs ──
+function setupKnobs(){
+  document.querySelectorAll('canvas.knob').forEach(canvas=>{
+    const id=canvas.id,min=parseFloat(canvas.dataset.min),max=parseFloat(canvas.dataset.max);
+    let val=parseFloat(canvas.dataset.val);const color=canvas.dataset.color||'#c0b0f8';
+    const valEl=document.getElementById('v-'+id.replace('k-',''));if(!valEl)return;
+    function draw(){
+      const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,cx=w/2,cy=h/2,r=w*.38;
+      ctx.clearRect(0,0,w,h);
+      const sA=Math.PI*.75,eA=Math.PI*2.25,t=(val-min)/(max-min),cA=sA+t*(eA-sA);
+      ctx.beginPath();ctx.arc(cx,cy,r,sA,eA);ctx.strokeStyle='rgba(192,176,248,.1)';ctx.lineWidth=3;ctx.lineCap='round';ctx.stroke();
+      ctx.beginPath();ctx.arc(cx,cy,r,sA,cA);ctx.strokeStyle=color;ctx.lineWidth=3;ctx.shadowColor=color;ctx.shadowBlur=5;ctx.stroke();ctx.shadowBlur=0;
+      const dx=cx+r*Math.cos(cA),dy=cy+r*Math.sin(cA);
+      ctx.beginPath();ctx.arc(dx,dy,2.5,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+      ctx.beginPath();ctx.arc(cx,cy,3,0,Math.PI*2);ctx.fillStyle='#05040c';ctx.fill();
+      ctx.beginPath();ctx.arc(cx,cy,1.5,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+    }
+    let dragY=null,dragVal=null;
+    canvas.addEventListener('mousedown',e=>{dragY=e.clientY;dragVal=val;e.preventDefault();});
+    document.addEventListener('mousemove',e=>{if(dragY===null)return;val=Math.max(min,Math.min(max,dragVal+(dragY-e.clientY)*(max-min)/130));draw();onKnob(id,val,valEl);});
+    document.addEventListener('mouseup',()=>{dragY=null;});
+    draw();onKnob(id,val,valEl);
+  });
+}
+function onKnob(id,val,el){
+  const vt=val.toFixed(2);
+  const map={
+    'k-reverb':  v=>{P.reverb=v;  el.textContent=vt;},
+    'k-detune':  v=>{P.detune=v;  el.textContent=vt;},
+    'k-warmth':  v=>{P.warmth=v;  el.textContent=vt;},
+    'k-breath':  v=>{P.breath=v;  el.textContent=vt;},
+    'k-f1':      v=>{P.f1=v;      el.textContent=vt;},
+    'k-f2':      v=>{P.f2=v;      el.textContent=vt;},
+    'k-vibrato': v=>{P.vibrato=v; el.textContent=vt;},
+    'k-drift':   v=>{P.drift=v;   el.textContent=vt;},
+    'k-sub':     v=>{P.sub=v;     el.textContent=vt;},
+    'k-shimmer': v=>{P.shimmer=v; el.textContent=vt;},
+    'k-space':   v=>{P.space=v;   el.textContent=vt;},
+  };
+  if(map[id])map[id](val);
+}
+
+// ── Waveform ──
+const waveCanvas=document.getElementById('wave-canvas');
+const wCtx=waveCanvas.getContext('2d');
+function resizeWave(){waveCanvas.width=waveCanvas.offsetWidth;waveCanvas.height=waveCanvas.offsetHeight;}
+function drawWave(){
+  requestAnimationFrame(drawWave);
+  const W=waveCanvas.width,H=waveCanvas.height;
+  wCtx.clearRect(0,0,W,H);
+  if(!analyser)return;
+  const buf=new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteTimeDomainData(buf);
+  const grad=wCtx.createLinearGradient(0,0,W,0);
+  grad.addColorStop(0,'rgba(192,176,248,.0)');
+  grad.addColorStop(.15,'rgba(192,176,248,.55)');
+  grad.addColorStop(.4,'rgba(224,216,255,.6)');
+  grad.addColorStop(.6,'rgba(255,248,224,.5)');
+  grad.addColorStop(.85,'rgba(192,176,248,.5)');
+  grad.addColorStop(1,'rgba(192,176,248,.0)');
+  wCtx.strokeStyle=grad;wCtx.lineWidth=1.4;
+  wCtx.shadowColor='rgba(192,176,248,.3)';wCtx.shadowBlur=6;
+  wCtx.beginPath();
+  const step=W/buf.length;
+  for(let i=0;i<buf.length;i++){const x=i*step,y=(buf[i]/128-1)*(H*.44)+H/2;i===0?wCtx.moveTo(x,y):wCtx.lineTo(x,y);}
+  wCtx.stroke();wCtx.shadowBlur=0;
+}
+
+// ── Background: deep space, nebula, ancient starfield ──
+const bgCanvas=document.getElementById('bg');
+const bgCtx=bgCanvas.getContext('2d');
+let bgT=0,bgStars=[],bgNebula=[];
+
+function initBG(){
+  bgCanvas.width=window.innerWidth;bgCanvas.height=window.innerHeight;
+  // Stars
+  bgStars=Array.from({length:200},()=>({
+    x:Math.random()*bgCanvas.width,y:Math.random()*bgCanvas.height,
+    r:Math.random()*.9+.1,o:Math.random()*.6+.08,
+    t:Math.random()*Math.PI*2,sp:Math.random()*.015+.003,
+    col:Math.random()>.7?'rgb(220,210,255)':Math.random()>.5?'rgb(200,220,255)':'rgb(255,248,220)',
+  }));
+  // Nebula clouds
+  bgNebula=Array.from({length:8},()=>({
+    x:Math.random()*bgCanvas.width,y:Math.random()*bgCanvas.height,
+    r:Math.random()*180+60,o:Math.random()*.04+.01,
+    t:Math.random()*Math.PI*2,sp:Math.random()*.003+.001,
+    col:Math.random()>.5?'192,176,248':'176,200,240',
+  }));
+}
+
+function drawBG(){
+  requestAnimationFrame(drawBG);
+  const W=bgCanvas.width,H=bgCanvas.height;
+  bgCtx.clearRect(0,0,W,H);
+  bgT+=.003;
+  // Deep void
+  bgCtx.fillStyle='#03020a';bgCtx.fillRect(0,0,W,H);
+  // Nebula
+  bgNebula.forEach(n=>{
+    n.t+=n.sp;
+    const fl=n.o*(0.5+0.5*Math.sin(n.t));
+    const grd=bgCtx.createRadialGradient(n.x,n.y,0,n.x,n.y,n.r);
+    grd.addColorStop(0,`rgba(${n.col},${fl})`);
+    grd.addColorStop(1,'rgba(0,0,0,0)');
+    bgCtx.fillStyle=grd;bgCtx.fillRect(0,0,W,H);
+  });
+  // Stars
+  bgStars.forEach(s=>{
+    s.t+=s.sp;
+    const fl=s.o*(0.4+0.6*Math.sin(s.t));
+    bgCtx.beginPath();bgCtx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    bgCtx.fillStyle=s.col.replace(')',`,${fl})`).replace('rgb','rgba');
+    bgCtx.fill();
+    // Some stars have tiny halos
+    if(s.r>.7&&fl>.5){
+      bgCtx.beginPath();bgCtx.arc(s.x,s.y,s.r*4,0,Math.PI*2);
+      bgCtx.fillStyle=`rgba(192,176,248,${(fl-.5)*.06})`;
+      bgCtx.fill();
+    }
+  });
+  // Central light source — the place before language
+  const cx=W*.5,cy=H*.5;
+  const cGrd=bgCtx.createRadialGradient(cx,cy,0,cx,cy,W*.35);
+  cGrd.addColorStop(0,`rgba(192,176,248,${.018+.01*Math.sin(bgT*.4)})`);
+  cGrd.addColorStop(1,'rgba(192,176,248,0)');
+  bgCtx.fillStyle=cGrd;bgCtx.fillRect(0,0,W,H);
+}
+
+const cursor=document.getElementById('cursor');
+document.addEventListener('mousemove',e=>{cursor.style.left=e.clientX+'px';cursor.style.top=e.clientY+'px';});
+window.addEventListener('resize',()=>{resizeWave();initBG();});
+
+setupKnobs();
+resizeWave();initBG();drawBG();drawWave();
+buildFaces();buildKB();buildOctWheel();
+</script>
+</body>
+</html>
